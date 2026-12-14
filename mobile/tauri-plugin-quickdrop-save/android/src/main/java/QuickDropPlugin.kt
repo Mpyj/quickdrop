@@ -1,7 +1,7 @@
 package com.plugin.quickdrop_save
 
+import android.app.Activity
 import android.content.ContentValues
-import android.content.Context
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
@@ -18,14 +18,14 @@ class SaveFileArgs {
 }
 
 @TauriPlugin
-class QuickDropPlugin(private val context: Context) : Plugin(context) {
+class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun saveToDownloads(invoke: Invoke) {
         val args = invoke.parseArgs(SaveFileArgs::class.java)
         try {
             val bytes = Base64.decode(args.base64Data, Base64.DEFAULT)
-            val resolver = context.contentResolver
+            val resolver = activity.contentResolver
             val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
             val relativePath = Environment.DIRECTORY_DOWNLOADS + "/QuickDrop/"
 
