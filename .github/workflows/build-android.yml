@@ -37,9 +37,9 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Install NDK
+      - name: Install NDK + Build Tools 35
         run: |
-          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973"
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973" "build-tools;35.0.0"
 
       - name: Install deps
         working-directory: mobile
@@ -76,12 +76,12 @@ jobs:
 
       - name: Zipalign APK
         run: |
-          $ANDROID_HOME/build-tools/34.0.0/zipalign -P 16 -f 4 \
+          $ANDROID_HOME/build-tools/35.0.0/zipalign -p -f 4 \
             ${{ env.APK_PATH }} ${{ github.workspace }}/aligned.apk
 
       - name: Sign APK
         run: |
-          $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
+          $ANDROID_HOME/build-tools/35.0.0/apksigner sign \
             --ks ${{ github.workspace }}/debug.keystore \
             --ks-pass pass:android \
             --ks-key-alias androiddebugkey \
@@ -91,7 +91,7 @@ jobs:
 
       - name: Verify APK
         run: |
-          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose \
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose \
             ${{ github.workspace }}/QuickDrop-arm64-release.apk
 
       - name: Upload APK
