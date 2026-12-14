@@ -1,5 +1,6 @@
 //! QuickDrop Mobile - Entry Point
 
+use base64::Engine;
 use quickdrop_core::{
     auth,
     config::ConfigManager,
@@ -22,72 +23,231 @@ async fn get_app_info(state: tauri::State<'_, AppState>) -> Result<serde_json::V
 }
 
 // ============================================
-// Tauri Commands — Platform
+// Tauri Commands — Connect to PC
 // ============================================
 
-/// چک کردن وضعیت Bluetooth
-/// 
-/// TODO: JNI به QuickDropPlugin.kt
-/// فعلاً "off" برمی‌گردونه تا کاربر خودش روشن کنه.
+#[tauri::command]
+async fn connect_to_pc(pc_ip: String, pc_port: u16, pair_code: String) -> Result<String, String> {
+    let url = format!("http://{}:{}/pair?code={}", pc_ip, pc_port, pair_code);
+    let client = reqwest::Client::new();
+
+    let res = client
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await
+        .map_err(|e| format!("خطا در اتصال: {}", e))?;
+
+    let status = res.status();
+    let text = res.text().await.map_err(|e| e.to_string())?;
+
+    if !status.is_success() {
+        return Err(format!("Pair Code اشتباه: {}", text));
+    }
+
+    let token = text
+        .strip_prefix("OK:")
+        .ok_or("پاسخ نامعتبر از سرور")?
+        .to_string();
+
+    println!("✅ به PC وصل شدیم");
+    Ok(token)
+}
+
+// ============================================
+// Tauri Commands — Upload
+// ============================================
+
+#[tauri::command]
+async fn upload_start(
+    pc_ip: String,
+    pc_port: u16,
+    token: String,
+    file_name: String,
+    file_size: u64,
+) -> Result<String, String> {
+    let client = reqwest::Client::new();
+    let url = format!("http://{}:{}/upload/init", pc_ip, pc_port);
+
+    let res = client
+        .post(&url)
+        .header("Authorization", format!("Bearer {}", token))
+        .json(&serde_json::json!({
+            "file_name": file_name,
+            "file_size": file_size,
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("init: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("init fail: {}", res.text().await.unwrap_or_default()));
+    }
+
+    let json: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+    let session_id = json["session_id"].as_str().ok_or("session_id نیومد")?.to_string();
+    Ok(session_id)
+}
+
+#[tauri::command]
+async fn upload_chunk(
+    pc_ip: String,
+    pc_port: u16,
+    token: String,
+    session_id: String,
+    chunk: Vec<u8>,
+) -> Result<serde_json::Value, String> {
+    let client = reqwest::Client::new();
+    let url = format!("http://{}:{}/upload/chunk/{}", pc_ip, pc_port, session_id);
+
+    let res = client
+        .post(&url)
+        .header("Authorization", format!("Bearer {}", token))
+        .body(chunk)
+        .send()
+        .await
+        .map_err(|e| format!("chunk: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("chunk fail: {}", res.text().await.unwrap_or_default()));
+    }
+
+    res.json().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn upload_complete(
+    pc_ip: String,
+    pc_port: u16,
+    token: String,
+    session_id: String,
+) -> Result<serde_json::Value, String> {
+    let client = reqwest::Client::new();
+    let url = format!("http://{}:{}/upload/complete/{}", pc_ip, pc_port, session_id);
+
+    let res = client
+        .post(&url)
+        .header("Authorization", format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| format!("complete: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("complete fail: {}", res.text().await.unwrap_or_default()));
+    }
+
+    res.json().await.map_err(|e| e.to_string())
+}
+
+// ============================================
+// Tauri Commands — Download
+// ============================================
+
+#[tauri::command]
+async fn fetch_shared_files(
+    pc_ip: String,
+    pc_port: u16,
+    token: String,
+) -> Result<Vec<serde_json::Value>, String> {
+    let client = reqwest::Client::new();
+    let url = format!("http://{}:{}/share", pc_ip, pc_port);
+
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| format!("share: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("share fail: {}", res.text().await.unwrap_or_default()));
+    }
+
+    let json: Vec<serde_json::Value> = res.json().await.map_err(|e| e.to_string())?;
+    Ok(json)
+}
+
+#[tauri::command]
+async fn download_file(
+    app: tauri::AppHandle,
+    pc_ip: String,
+    pc_port: u16,
+    token: String,
+    file_id: String,
+    file_name: String,
+) -> Result<String, String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+
+    let client = reqwest::Client::new();
+    let url = format!("http://{}:{}/download/{}?t={}", pc_ip, pc_port, file_id, token);
+
+    let res = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("download: {}", e))?;
+
+    if !res.status().is_success() {
+        return Err(format!("download fail: {}", res.text().await.unwrap_or_default()));
+    }
+
+    let bytes = res.bytes().await.map_err(|e| format!("bytes: {}", e))?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+
+    app.quickdrop_save()
+        .save_to_downloads(tauri_plugin_quickdrop_save::SaveRequest {
+            file_name: file_name.clone(),
+            base64_data: b64,
+        })
+        .map_err(|e| format!("save: {}", e))?;
+
+    println!("✅ فایل ذخیره شد: Downloads/QuickDrop/{}", file_name);
+    Ok(format!("Downloads/QuickDrop/{}", file_name))
+}
+
+// ============================================
+// Platform (mock — گام ۴ واقعی می‌شه)
+// ============================================
+
 #[tauri::command]
 async fn get_bluetooth_state() -> Result<String, String> {
-    println!("🔵 چک Bluetooth (mock: off)");
     Ok("off".to_string())
 }
 
-/// چک کردن وضعیت Wi-Fi
 #[tauri::command]
 async fn get_wifi_state() -> Result<String, String> {
-    println!("📶 چک Wi-Fi (mock: off)");
     Ok("off".to_string())
 }
 
-/// چک کردن permission Location
 #[tauri::command]
 async fn check_location_permission() -> Result<String, String> {
     Ok("granted".to_string())
 }
 
-/// درخواست روشن کردن Bluetooth
 #[tauri::command]
 async fn request_enable_bluetooth() -> Result<(), String> {
-    println!("📡 درخواست روشن کردن Bluetooth");
     Ok(())
 }
 
-/// درخواست روشن کردن Wi-Fi
 #[tauri::command]
 async fn request_enable_wifi() -> Result<(), String> {
-    println!("📶 درخواست روشن کردن Wi-Fi");
     Ok(())
 }
 
-/// باز کردن Settings Location
 #[tauri::command]
 async fn open_location_settings() -> Result<(), String> {
-    println!("📍 باز کردن Settings Location");
     Ok(())
 }
-
-// ============================================
-// Tauri Commands — Discovery
-// ============================================
 
 #[tauri::command]
 async fn start_device_scan() -> Result<Vec<serde_json::Value>, String> {
-    println!("🔍 شروع scan...");
     tokio::time::sleep(tokio::time::Duration::from_millis(1500)).await;
-
-    let devices = vec![
-        serde_json::json!({
-            "id": "demo-1",
-            "name": "Parsa-PC",
-            "type": "desktop",
-            "rssi": -42,
-        }),
-    ];
-
-    Ok(devices)
+    Ok(vec![serde_json::json!({
+        "id": "demo-1",
+        "name": "Parsa-PC",
+        "type": "desktop",
+        "rssi": -42,
+    })])
 }
 
 #[tauri::command]
@@ -104,48 +264,29 @@ async fn connect_to_device(device_id: String) -> Result<serde_json::Value, Strin
 pub fn run() {
     println!("🌐 QuickDrop Mobile starting...");
 
-    // IP
     let lan_ip = match network::get_lan_ip() {
-        Ok(ip) => {
-            println!("✅ LAN IP: {}", ip);
-            ip.to_string()
-        }
+        Ok(ip) => ip.to_string(),
         Err(e) => {
             eprintln!("⚠️ خطا در IP: {}", e);
             "127.0.0.1".to_string()
         }
     };
 
-    // Config
     let config = ConfigManager::new();
     let saved_path = tauri::async_runtime::block_on(config.get_save_path());
-    let saved_received: Vec<ReceivedFile> =
-        tauri::async_runtime::block_on(config.get_received_files());
-    let saved_shared: Vec<SharedFile> =
-        tauri::async_runtime::block_on(config.get_shared_files());
+    let saved_received: Vec<ReceivedFile> = tauri::async_runtime::block_on(config.get_received_files());
+    let saved_shared: Vec<SharedFile> = tauri::async_runtime::block_on(config.get_shared_files());
 
-    // TransferManager
     let transfer = TransferManager::new(saved_path);
-
-    // Token + Pair Code
     let token = auth::generate_token();
     let pair_code = auth::generate_pair_code();
 
     println!("🔐 Pair Code: {}", pair_code);
-    println!("🔑 Token: {}...", &token[..8]);
 
-    // State
     let state = AppState::new(
-        token,
-        pair_code,
-        lan_ip.clone(),
-        transfer,
-        config,
-        saved_received,
-        saved_shared,
+        token, pair_code, lan_ip, transfer, config, saved_received, saved_shared,
     );
 
-    // Server
     let server_state = state.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = server::start_server(server_state).await {
@@ -153,14 +294,20 @@ pub fn run() {
         }
     });
 
-    // Tauri
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_blec::init())
+        .plugin(tauri_plugin_quickdrop_save::init()) // 👈 جدید
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             get_app_info,
+            connect_to_pc,
+            upload_start,
+            upload_chunk,
+            upload_complete,
+            fetch_shared_files,
+            download_file,
             get_bluetooth_state,
             get_wifi_state,
             check_location_permission,
