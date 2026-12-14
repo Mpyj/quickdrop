@@ -13,23 +13,33 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Tauri
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+
+# BLE Plugin
 tauri-plugin-blec = "0.16"
 
-# 👇 پلاگین جدید
+# پلاگین ذخیره تو Downloads/QuickDrop
 tauri-plugin-quickdrop-save = { path = "../tauri-plugin-quickdrop-save" }
 
-# 👇 برای ارتباط با PC
-reqwest = { version = "0.12", features = ["json"] }
-
+# Shared Core
 quickdrop-core = { path = "../../crates/quickdrop-core" }
 
+# Serialization
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Async
 tokio = { version = "1", features = ["full"] }
+
+# HTTP Client — با rustls (بدون نیاز به OpenSSL)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Base64 برای انتقال فایل به Kotlin
 base64 = "0.22"
 
+# Android JNI
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
