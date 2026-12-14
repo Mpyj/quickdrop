@@ -24,7 +24,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi
+          targets: aarch64-linux-android
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -56,12 +56,46 @@ jobs:
         run: |
           sed -i 's/minSdk = 24/minSdk = 26/g' build.gradle.kts
 
-      - name: Build APK
+      - name: Build Release APK (arm64 only)
         working-directory: mobile
-        run: tauri android build --apk
+        run: tauri android build --apk --target aarch64
+
+      - name: Find APK
+        id: find_apk
+        run: |
+          APK=$(find mobile/src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -1)
+          echo "APK_PATH=$APK" >> $GITHUB_ENV
+          echo "Found APK: $APK"
+
+      - name: Create Debug Keystore
+        run: |
+          keytool -genkey -v -keystore ${{ github.workspace }}/debug.keystore \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Zipalign APK
+        run: |
+          $ANDROID_HOME/build-tools/34.0.0/zipalign -P 16 -f 4 \
+            ${{ env.APK_PATH }} ${{ github.workspace }}/aligned.apk
+
+      - name: Sign APK
+        run: |
+          $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
+            --ks ${{ github.workspace }}/debug.keystore \
+            --ks-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --key-pass pass:android \
+            --out ${{ github.workspace }}/QuickDrop-arm64-release.apk \
+            ${{ github.workspace }}/aligned.apk
+
+      - name: Verify APK
+        run: |
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose \
+            ${{ github.workspace }}/QuickDrop-arm64-release.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: quickdrop-apk
-          path: mobile/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          name: quickdrop-arm64-release
+          path: ${{ github.workspace }}/QuickDrop-arm64-release.apk
