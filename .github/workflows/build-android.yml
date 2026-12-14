@@ -51,6 +51,11 @@ jobs:
         working-directory: mobile
         run: tauri android init --ci
 
+      - name: Bump minSdkVersion to 26
+        working-directory: mobile/src-tauri/gen/android/app
+        run: |
+          sed -i 's/minSdk = 24/minSdk = 26/g' build.gradle.kts
+
       - name: Build APK
         working-directory: mobile
         run: tauri android build --apk
