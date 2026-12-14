@@ -5,6 +5,11 @@ use tauri::{
 
 pub use models::*;
 
+#[cfg(desktop)]
+use desktop::QuickDropSave;
+#[cfg(mobile)]
+use mobile::QuickDropSave;
+
 mod commands;
 mod desktop;
 mod error;
