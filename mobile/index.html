@@ -27,14 +27,12 @@
                     <span id="status-text">آماده</span>
                 </div>
             </header>
-
             <main class="content">
                 <div class="hero">
                     <div class="hero-icon">📁</div>
                     <h2>انتقال فایل بدون اینترنت</h2>
                     <p>بین گوشی، لپ‌تاپ و تبلت</p>
                 </div>
-
                 <div class="actions">
                     <button class="action-card send" id="landing-send-btn">
                         <div class="action-card-icon">📤</div>
@@ -44,29 +42,24 @@
                         </div>
                         <div class="action-card-arrow">←</div>
                     </button>
-
                     <button class="action-card receive" id="landing-receive-btn">
                         <div class="action-card-icon">📥</div>
                         <div class="action-card-body">
                             <div class="action-card-title">دریافت فایل</div>
-                            <div class="action-card-desc">
-                                <span id="shared-count">0</span> فایل آماده دریافت
-                            </div>
+                            <div class="action-card-desc">فایل‌های دستگاه‌های اطراف</div>
                         </div>
                         <div class="action-card-arrow">←</div>
                     </button>
-
                     <button class="action-card qr" id="landing-qr-btn">
                         <div class="action-card-icon">🔗</div>
                         <div class="action-card-body">
                             <div class="action-card-title">اتصال با QR Code</div>
-                            <div class="action-card-desc">اتصال دستی به دستگاه</div>
+                            <div class="action-card-desc">نمایش QR برای اتصال دستگاه دیگه</div>
                         </div>
                         <div class="action-card-arrow">←</div>
                     </button>
                 </div>
             </main>
-
             <footer class="app-footer">
                 <div class="device-info">
                     <div class="device-info-item">
@@ -91,20 +84,16 @@
                 </button>
                 <h2>قبل از شروع</h2>
                 <div class="wizard-progress">
-                    <div class="wizard-step active"></div>
-                    <div class="wizard-step"></div>
-                    <div class="wizard-step"></div>
-                    <div class="wizard-step"></div>
+                    <div class="wizard-step active"></div><div class="wizard-step"></div>
+                    <div class="wizard-step"></div><div class="wizard-step"></div>
                 </div>
             </header>
-
             <main class="wizard-content">
                 <div class="wizard-hero">
                     <div class="hero-icon">🔧</div>
                     <h3>این تنظیمات رو روشن کن</h3>
                     <p>برای پیدا کردن و اتصال به دستگاه‌های نزدیک</p>
                 </div>
-
                 <div class="permission-list">
                     <div class="permission-item" id="perm-location">
                         <div class="permission-icon">📍</div>
@@ -114,7 +103,6 @@
                         </div>
                         <button class="permission-btn" data-perm="location">Settings</button>
                     </div>
-
                     <div class="permission-item" id="perm-wifi">
                         <div class="permission-icon">📶</div>
                         <div class="permission-body">
@@ -123,7 +111,6 @@
                         </div>
                         <button class="permission-btn primary" data-perm="wifi">روشن کن</button>
                     </div>
-
                     <div class="permission-item" id="perm-bluetooth">
                         <div class="permission-icon">🔵</div>
                         <div class="permission-body">
@@ -134,7 +121,6 @@
                     </div>
                 </div>
             </main>
-
             <footer class="wizard-footer">
                 <button class="wizard-btn primary" id="perm-next-btn" disabled>ادامه</button>
             </footer>
@@ -150,13 +136,10 @@
                 </button>
                 <h2>انتخاب فایل</h2>
                 <div class="wizard-progress">
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step active"></div>
-                    <div class="wizard-step"></div>
-                    <div class="wizard-step"></div>
+                    <div class="wizard-step done"></div><div class="wizard-step active"></div>
+                    <div class="wizard-step"></div><div class="wizard-step"></div>
                 </div>
             </header>
-
             <main class="wizard-content">
                 <div class="drop-zone" id="send-drop-zone">
                     <div class="drop-zone-icon">📁</div>
@@ -165,14 +148,10 @@
                     <button class="wizard-btn primary" id="select-files-btn">انتخاب فایل‌ها</button>
                     <input type="file" id="file-input" multiple style="display: none;">
                 </div>
-
                 <div class="selected-files" id="selected-files"></div>
             </main>
-
             <footer class="wizard-footer">
-                <button class="wizard-btn primary" id="files-next-btn" disabled>
-                    ادامه (<span id="files-count">0</span>)
-                </button>
+                <button class="wizard-btn primary" id="files-next-btn" disabled>ادامه (<span id="files-count">0</span>)</button>
             </footer>
         </div>
 
@@ -186,13 +165,10 @@
                 </button>
                 <h2>پیدا کردن دستگاه</h2>
                 <div class="wizard-progress">
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step active"></div>
-                    <div class="wizard-step"></div>
+                    <div class="wizard-step done"></div><div class="wizard-step done"></div>
+                    <div class="wizard-step active"></div><div class="wizard-step"></div>
                 </div>
             </header>
-
             <main class="wizard-content">
                 <div class="discovery-tabs">
                     <button class="discovery-tab active" data-tab="bluetooth">
@@ -202,36 +178,22 @@
                         <span class="tab-icon">📱</span><span>QR Code</span>
                     </button>
                 </div>
-
                 <div class="discovery-panel active" id="bluetooth-panel">
                     <div class="scan-status">
                         <div class="scan-spinner"></div>
                         <span>در حال جستجو...</span>
                     </div>
                     <div class="device-list" id="device-list">
-                        <div class="empty-state">
-                            <div class="empty-icon">📡</div>
-                            <p>در حال جستجوی دستگاه‌ها...</p>
-                        </div>
+                        <div class="empty-state"><div class="empty-icon">📡</div><p>در حال جستجوی دستگاه‌ها...</p></div>
                     </div>
                 </div>
-
                 <div class="discovery-panel" id="qr-panel">
                     <div class="qr-container">
-                        <div class="qr-frame">
-                            <div class="qr-content" id="qr-content"></div>
-                        </div>
+                        <div class="qr-frame"><div class="qr-content" id="qr-content"></div></div>
                         <p class="qr-hint">QR Code رو با دستگاه دیگه اسکن کن</p>
-                    </div>
-                    <div class="manual-connect">
-                        <h4>یا دستی وصل شو:</h4>
-                        <button class="wizard-btn primary" id="open-connect-modal-btn">
-                            🔗 وارد کردن IP و Pair Code
-                        </button>
                     </div>
                 </div>
             </main>
-
             <footer class="wizard-footer">
                 <button class="wizard-btn secondary" id="refresh-devices-btn">🔄 جستجوی مجدد</button>
             </footer>
@@ -242,44 +204,29 @@
             <header class="wizard-header">
                 <h2>در حال ارسال</h2>
                 <div class="wizard-progress">
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step done"></div>
-                    <div class="wizard-step active"></div>
+                    <div class="wizard-step done"></div><div class="wizard-step done"></div>
+                    <div class="wizard-step done"></div><div class="wizard-step active"></div>
                 </div>
             </header>
-
             <main class="wizard-content">
                 <div class="transfer-hero">
                     <div class="transfer-icon-large">📤</div>
                     <h3 id="transfer-device-name">در حال اتصال...</h3>
                     <p id="transfer-status">آماده‌سازی...</p>
                 </div>
-
                 <div class="progress-container">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progress-fill"></div>
-                    </div>
+                    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
                     <div class="progress-text">
                         <span id="progress-percent">0%</span>
                         <span id="progress-size">0 MB / 0 MB</span>
                     </div>
                 </div>
-
                 <div class="transfer-stats">
-                    <div class="stat">
-                        <span class="stat-label">سرعت</span>
-                        <span class="stat-value" id="transfer-speed">-- MB/s</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-label">زمان باقی‌مانده</span>
-                        <span class="stat-value" id="transfer-eta">--</span>
-                    </div>
+                    <div class="stat"><span class="stat-label">سرعت</span><span class="stat-value" id="transfer-speed">-- MB/s</span></div>
+                    <div class="stat"><span class="stat-label">زمان باقی‌مانده</span><span class="stat-value" id="transfer-eta">--</span></div>
                 </div>
-
                 <div class="transfer-files" id="transfer-files"></div>
             </main>
-
             <footer class="wizard-footer">
                 <button class="wizard-btn danger" id="cancel-transfer-btn">لغو انتقال</button>
             </footer>
@@ -295,17 +242,14 @@
                 </button>
                 <h2>دریافت فایل</h2>
             </header>
-
             <main class="wizard-content">
                 <div id="receive-not-connected">
                     <div class="wizard-hero">
                         <div class="hero-icon">📡</div>
-                        <h3>به دستگاه وصل شو</h3>
-                        <p>IP و Pair Code دستگاه (PC یا گوشی) را وارد کن</p>
+                        <h3>در حال جستجوی دستگاه‌ها...</h3>
+                        <p>دستگاه‌های اطراف به‌صورت خودکار پیدا می‌شوند</p>
                     </div>
-                    <button class="wizard-btn primary" id="receive-connect-btn">🔗 وصل شدن</button>
                 </div>
-
                 <div id="receive-connected" style="display:none">
                     <div class="receive-header">
                         <span id="receive-connected-to">متصل</span>
@@ -316,35 +260,8 @@
             </main>
         </div>
 
-        <!-- Modal: Connect -->
-        <div id="connect-modal" class="modal" style="display:none">
-            <div class="modal-backdrop"></div>
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>اتصال به دستگاه</h3>
-                    <button class="modal-close" id="connect-modal-close">✕</button>
-                </div>
-                <div class="modal-body">
-                    <div class="input-group">
-                        <label>IP دستگاه</label>
-                        <input type="text" id="connect-ip" placeholder="192.168.1.5" dir="ltr">
-                    </div>
-                    <div class="input-group">
-                        <label>Pair Code</label>
-                        <input type="text" id="connect-code" placeholder="1234" maxlength="4" dir="ltr" inputmode="numeric">
-                    </div>
-                    <div id="connect-error" class="connect-error" style="display:none"></div>
-                </div>
-                <div class="modal-footer">
-                    <button class="wizard-btn secondary" id="connect-modal-cancel">لغو</button>
-                    <button class="wizard-btn primary" id="connect-modal-submit">اتصال</button>
-                </div>
-            </div>
-        </div>
-
         <div class="toast-container" id="toast-container"></div>
     </div>
-
     <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

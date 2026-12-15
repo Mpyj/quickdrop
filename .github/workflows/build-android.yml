@@ -56,6 +56,28 @@ jobs:
         run: |
           sed -i 's/minSdk = 24/minSdk = 26/g' build.gradle.kts
 
+      - name: Add Bluetooth & Location permissions to AndroidManifest
+        working-directory: mobile/src-tauri/gen/android/app/src/main
+        run: |
+          python3 - <<'EOF'
+          with open('AndroidManifest.xml', 'r') as f:
+              content = f.read()
+          perms = '''
+          <uses-permission android:name="android.permission.BLUETOOTH" />
+          <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+          <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+          <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+          <uses-permission android:name="android.permission.INTERNET" />
+          '''
+          if 'BLUETOOTH_CONNECT' not in content:
+              content = content.replace('<application', perms + '\n<application')
+              with open('AndroidManifest.xml', 'w') as f:
+                  f.write(content)
+          print("✅ Permissions added")
+          EOF
+
       - name: Build Release APK (arm64 only)
         working-directory: mobile
         run: tauri android build --apk --target aarch64
@@ -108,7 +130,6 @@ jobs:
           name: QuickDrop ${{ github.ref_name }}
           body: |
             ## QuickDrop ${{ github.ref_name }}
-            
             APK Release (arm64-v8a only)
           files: ${{ github.workspace }}/QuickDrop-arm64-release.apk
           draft: false

@@ -11,6 +11,18 @@ use quickdrop_core::{
 };
 
 // ============================================
+// Helper — HTTP Client (آفلاین / بدون Proxy)
+// ============================================
+
+fn create_http_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .no_proxy()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|e| format!("خطا در ساخت HTTP Client: {}", e))
+}
+
+// ============================================
 // Tauri Commands — App Info
 // ============================================
 
@@ -23,17 +35,16 @@ async fn get_app_info(state: tauri::State<'_, AppState>) -> Result<serde_json::V
 }
 
 // ============================================
-// Tauri Commands — Connect to PC
+// Tauri Commands — Connect to Device
 // ============================================
 
 #[tauri::command]
 async fn connect_to_pc(pc_ip: String, pc_port: u16, pair_code: String) -> Result<String, String> {
     let url = format!("http://{}:{}/pair?code={}", pc_ip, pc_port, pair_code);
-    let client = reqwest::Client::new();
+    let client = create_http_client(5)?;
 
     let res = client
         .get(&url)
-        .timeout(std::time::Duration::from_secs(5))
         .send()
         .await
         .map_err(|e| format!("خطا در اتصال: {}", e))?;
@@ -50,7 +61,7 @@ async fn connect_to_pc(pc_ip: String, pc_port: u16, pair_code: String) -> Result
         .ok_or("پاسخ نامعتبر از سرور")?
         .to_string();
 
-    println!("✅ به PC وصل شدیم");
+    println!("✅ به دستگاه وصل شدیم");
     Ok(token)
 }
 
@@ -66,7 +77,7 @@ async fn upload_start(
     file_name: String,
     file_size: u64,
 ) -> Result<String, String> {
-    let client = reqwest::Client::new();
+    let client = create_http_client(15)?;
     let url = format!("http://{}:{}/upload/init", pc_ip, pc_port);
 
     let res = client
@@ -97,7 +108,7 @@ async fn upload_chunk(
     session_id: String,
     chunk: Vec<u8>,
 ) -> Result<serde_json::Value, String> {
-    let client = reqwest::Client::new();
+    let client = create_http_client(30)?;
     let url = format!("http://{}:{}/upload/chunk/{}", pc_ip, pc_port, session_id);
 
     let res = client
@@ -122,7 +133,7 @@ async fn upload_complete(
     token: String,
     session_id: String,
 ) -> Result<serde_json::Value, String> {
-    let client = reqwest::Client::new();
+    let client = create_http_client(15)?;
     let url = format!("http://{}:{}/upload/complete/{}", pc_ip, pc_port, session_id);
 
     let res = client
@@ -149,7 +160,7 @@ async fn fetch_shared_files(
     pc_port: u16,
     token: String,
 ) -> Result<Vec<serde_json::Value>, String> {
-    let client = reqwest::Client::new();
+    let client = create_http_client(15)?;
     let url = format!("http://{}:{}/share", pc_ip, pc_port);
 
     let res = client
@@ -178,7 +189,7 @@ async fn download_file(
 ) -> Result<String, String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
 
-    let client = reqwest::Client::new();
+    let client = create_http_client(60)?;
     let url = format!("http://{}:{}/download/{}?t={}", pc_ip, pc_port, file_id, token);
 
     let res = client
@@ -206,7 +217,7 @@ async fn download_file(
 }
 
 // ============================================
-// Platform (mock — گام بعدی واقعی می‌شه)
+// Platform (Permissions واقعی + mock برای BLE)
 // ============================================
 
 #[tauri::command]
