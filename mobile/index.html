@@ -243,6 +243,12 @@
                         </div>
                         <p class="qr-hint">QR Code رو با دستگاه دیگه اسکن کن</p>
                     </div>
+                    <div class="manual-connect">
+                        <h4>یا دستی وصل شو:</h4>
+                        <button class="wizard-btn primary" id="open-connect-modal-btn">
+                            🔗 وارد کردن IP و Pair Code
+                        </button>
+                    </div>
                 </div>
             </main>
 
@@ -303,6 +309,76 @@
                     لغو انتقال
                 </button>
             </footer>
+        </div>
+
+        <!-- ========================================
+             Screen 6: Receive (صفحه‌ی دریافت فایل)
+             ======================================== -->
+        <div id="receive-screen" class="screen">
+            <header class="wizard-header">
+                <button class="wizard-back-btn" data-back="landing">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2>دریافت فایل</h2>
+            </header>
+
+            <main class="wizard-content">
+                <div id="receive-not-connected">
+                    <div class="wizard-hero">
+                        <div class="hero-icon">📡</div>
+                        <h3>به PC وصل شو</h3>
+                        <p>IP و Pair Code لپ‌تاپ رو وارد کن</p>
+                    </div>
+                    <button class="wizard-btn primary" id="receive-connect-btn">
+                        🔗 وصل شدن به PC
+                    </button>
+                </div>
+
+                <div id="receive-connected" style="display:none">
+                    <div class="receive-header">
+                        <span id="receive-connected-to">متصل به PC</span>
+                        <button class="wizard-btn secondary" id="receive-disconnect-btn" style="padding: 6px 12px; font-size: 12px;">
+                            قطع اتصال
+                        </button>
+                    </div>
+                    <div class="shared-files" id="shared-files-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">📂</div>
+                            <p>در حال دریافت لیست...</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ========================================
+             Modal: Connect to PC
+             ======================================== -->
+        <div id="connect-modal" class="modal" style="display:none">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>اتصال به دستگاه</h3>
+                    <button class="modal-close" id="connect-modal-close">✕</button>
+                </div>
+                <div class="modal-body">
+                    <div class="input-group">
+                        <label for="connect-ip">IP دستگاه</label>
+                        <input type="text" id="connect-ip" placeholder="192.168.1.5" dir="ltr">
+                    </div>
+                    <div class="input-group">
+                        <label for="connect-code">Pair Code</label>
+                        <input type="text" id="connect-code" placeholder="1234" maxlength="4" dir="ltr" inputmode="numeric">
+                    </div>
+                    <div id="connect-error" class="connect-error" style="display:none"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="wizard-btn secondary" id="connect-modal-cancel">لغو</button>
+                    <button class="wizard-btn primary" id="connect-modal-submit">اتصال</button>
+                </div>
+            </div>
         </div>
 
         <!-- Toast Container -->

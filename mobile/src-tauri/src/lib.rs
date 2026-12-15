@@ -206,7 +206,7 @@ async fn download_file(
 }
 
 // ============================================
-// Platform (mock — گام ۴ واقعی می‌شه)
+// Platform (mock — گام بعدی واقعی می‌شه)
 // ============================================
 
 #[tauri::command]
@@ -274,8 +274,10 @@ pub fn run() {
 
     let config = ConfigManager::new();
     let saved_path = tauri::async_runtime::block_on(config.get_save_path());
-    let saved_received: Vec<ReceivedFile> = tauri::async_runtime::block_on(config.get_received_files());
-    let saved_shared: Vec<SharedFile> = tauri::async_runtime::block_on(config.get_shared_files());
+    let saved_received: Vec<ReceivedFile> =
+        tauri::async_runtime::block_on(config.get_received_files());
+    let saved_shared: Vec<SharedFile> =
+        tauri::async_runtime::block_on(config.get_shared_files());
 
     let transfer = TransferManager::new(saved_path);
     let token = auth::generate_token();
@@ -284,7 +286,13 @@ pub fn run() {
     println!("🔐 Pair Code: {}", pair_code);
 
     let state = AppState::new(
-        token, pair_code, lan_ip, transfer, config, saved_received, saved_shared,
+        token,
+        pair_code,
+        lan_ip,
+        transfer,
+        config,
+        saved_received,
+        saved_shared,
     );
 
     let server_state = state.clone();
@@ -298,7 +306,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_blec::init())
-        .plugin(tauri_plugin_quickdrop_save::init()) // 👈 جدید
+        .plugin(tauri_plugin_quickdrop_save::init()) // 👈 پلاگین ذخیره تو Downloads
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             get_app_info,
