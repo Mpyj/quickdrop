@@ -1,9 +1,5 @@
 use serde::de::DeserializeOwned;
-use tauri::{
-    plugin::{PluginApi, PluginHandle},
-    AppHandle, Runtime,
-};
-
+use tauri::{plugin::{PluginApi, PluginHandle}, AppHandle, Runtime};
 use crate::models::*;
 
 #[cfg(target_os = "android")]
@@ -24,8 +20,15 @@ pub struct QuickDropSave<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> QuickDropSave<R> {
     pub fn save_to_downloads(&self, payload: SaveRequest) -> crate::Result<()> {
-        self.0
-            .run_mobile_plugin("saveToDownloads", payload)
-            .map_err(Into::into)
+        self.0.run_mobile_plugin("saveToDownloads", payload).map_err(Into::into)
+    }
+    pub fn open_location_settings(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("openLocationSettings", ()).map_err(Into::into)
+    }
+    pub fn open_wifi_settings(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("openWifiSettings", ()).map_err(Into::into)
+    }
+    pub fn request_enable_bluetooth(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("requestEnableBluetooth", ()).map_err(Into::into)
     }
 }

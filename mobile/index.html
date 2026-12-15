@@ -12,9 +12,7 @@
 <body>
     <div class="app">
 
-        <!-- ========================================
-             Screen 1: Landing
-             ======================================== -->
+        <!-- Screen 1: Landing -->
         <div id="landing-screen" class="screen active">
             <header class="app-header">
                 <div class="brand">
@@ -83,9 +81,7 @@
             </footer>
         </div>
 
-        <!-- ========================================
-             Screen 2: Permissions
-             ======================================== -->
+        <!-- Screen 2: Permissions -->
         <div id="permissions-screen" class="screen">
             <header class="wizard-header">
                 <button class="wizard-back-btn" data-back="landing">
@@ -116,9 +112,7 @@
                             <div class="permission-title">Location</div>
                             <div class="permission-desc">برای پیدا کردن دستگاه‌های نزدیک</div>
                         </div>
-                        <button class="permission-btn" data-perm="location">
-                            Settings
-                        </button>
+                        <button class="permission-btn" data-perm="location">Settings</button>
                     </div>
 
                     <div class="permission-item" id="perm-wifi">
@@ -127,9 +121,7 @@
                             <div class="permission-title">Wi-Fi</div>
                             <div class="permission-desc">برای اتصال به دستگاه‌ها</div>
                         </div>
-                        <button class="permission-btn primary" data-perm="wifi">
-                            روشن کن
-                        </button>
+                        <button class="permission-btn primary" data-perm="wifi">روشن کن</button>
                     </div>
 
                     <div class="permission-item" id="perm-bluetooth">
@@ -138,23 +130,17 @@
                             <div class="permission-title">Bluetooth</div>
                             <div class="permission-desc">برای پیدا کردن دستگاه‌ها</div>
                         </div>
-                        <button class="permission-btn primary" data-perm="bluetooth">
-                            روشن کن
-                        </button>
+                        <button class="permission-btn primary" data-perm="bluetooth">روشن کن</button>
                     </div>
                 </div>
             </main>
 
             <footer class="wizard-footer">
-                <button class="wizard-btn primary" id="perm-next-btn" disabled>
-                    ادامه
-                </button>
+                <button class="wizard-btn primary" id="perm-next-btn" disabled>ادامه</button>
             </footer>
         </div>
 
-        <!-- ========================================
-             Screen 3: Select Files
-             ======================================== -->
+        <!-- Screen 3: Select Files -->
         <div id="select-files-screen" class="screen">
             <header class="wizard-header">
                 <button class="wizard-back-btn" data-back="permissions">
@@ -176,9 +162,7 @@
                     <div class="drop-zone-icon">📁</div>
                     <h3>فایل رو انتخاب کن</h3>
                     <p>می‌تونی چند تا فایل انتخاب کنی</p>
-                    <button class="wizard-btn primary" id="select-files-btn">
-                        انتخاب فایل‌ها
-                    </button>
+                    <button class="wizard-btn primary" id="select-files-btn">انتخاب فایل‌ها</button>
                     <input type="file" id="file-input" multiple style="display: none;">
                 </div>
 
@@ -192,9 +176,7 @@
             </footer>
         </div>
 
-        <!-- ========================================
-             Screen 4: Find Device
-             ======================================== -->
+        <!-- Screen 4: Find Device -->
         <div id="find-device-screen" class="screen">
             <header class="wizard-header">
                 <button class="wizard-back-btn" data-back="select-files">
@@ -214,12 +196,10 @@
             <main class="wizard-content">
                 <div class="discovery-tabs">
                     <button class="discovery-tab active" data-tab="bluetooth">
-                        <span class="tab-icon">🔵</span>
-                        <span>Bluetooth</span>
+                        <span class="tab-icon">🔵</span><span>Bluetooth</span>
                     </button>
                     <button class="discovery-tab" data-tab="qr">
-                        <span class="tab-icon">📱</span>
-                        <span>QR Code</span>
+                        <span class="tab-icon">📱</span><span>QR Code</span>
                     </button>
                 </div>
 
@@ -253,15 +233,11 @@
             </main>
 
             <footer class="wizard-footer">
-                <button class="wizard-btn secondary" id="refresh-devices-btn">
-                    🔄 جستجوی مجدد
-                </button>
+                <button class="wizard-btn secondary" id="refresh-devices-btn">🔄 جستجوی مجدد</button>
             </footer>
         </div>
 
-        <!-- ========================================
-             Screen 5: Transfer
-             ======================================== -->
+        <!-- Screen 5: Transfer -->
         <div id="transfer-screen" class="screen">
             <header class="wizard-header">
                 <h2>در حال ارسال</h2>
@@ -305,15 +281,11 @@
             </main>
 
             <footer class="wizard-footer">
-                <button class="wizard-btn danger" id="cancel-transfer-btn">
-                    لغو انتقال
-                </button>
+                <button class="wizard-btn danger" id="cancel-transfer-btn">لغو انتقال</button>
             </footer>
         </div>
 
-        <!-- ========================================
-             Screen 6: Receive (صفحه‌ی دریافت فایل)
-             ======================================== -->
+        <!-- Screen 6: Receive -->
         <div id="receive-screen" class="screen">
             <header class="wizard-header">
                 <button class="wizard-back-btn" data-back="landing">
@@ -328,34 +300,23 @@
                 <div id="receive-not-connected">
                     <div class="wizard-hero">
                         <div class="hero-icon">📡</div>
-                        <h3>به PC وصل شو</h3>
-                        <p>IP و Pair Code لپ‌تاپ رو وارد کن</p>
+                        <h3>به دستگاه وصل شو</h3>
+                        <p>IP و Pair Code دستگاه (PC یا گوشی) را وارد کن</p>
                     </div>
-                    <button class="wizard-btn primary" id="receive-connect-btn">
-                        🔗 وصل شدن به PC
-                    </button>
+                    <button class="wizard-btn primary" id="receive-connect-btn">🔗 وصل شدن</button>
                 </div>
 
                 <div id="receive-connected" style="display:none">
                     <div class="receive-header">
-                        <span id="receive-connected-to">متصل به PC</span>
-                        <button class="wizard-btn secondary" id="receive-disconnect-btn" style="padding: 6px 12px; font-size: 12px;">
-                            قطع اتصال
-                        </button>
+                        <span id="receive-connected-to">متصل</span>
+                        <button class="wizard-btn secondary" id="receive-disconnect-btn">قطع اتصال</button>
                     </div>
-                    <div class="shared-files" id="shared-files-list">
-                        <div class="empty-state">
-                            <div class="empty-icon">📂</div>
-                            <p>در حال دریافت لیست...</p>
-                        </div>
-                    </div>
+                    <div class="shared-files" id="shared-files-list"></div>
                 </div>
             </main>
         </div>
 
-        <!-- ========================================
-             Modal: Connect to PC
-             ======================================== -->
+        <!-- Modal: Connect -->
         <div id="connect-modal" class="modal" style="display:none">
             <div class="modal-backdrop"></div>
             <div class="modal-content">
@@ -365,11 +326,11 @@
                 </div>
                 <div class="modal-body">
                     <div class="input-group">
-                        <label for="connect-ip">IP دستگاه</label>
+                        <label>IP دستگاه</label>
                         <input type="text" id="connect-ip" placeholder="192.168.1.5" dir="ltr">
                     </div>
                     <div class="input-group">
-                        <label for="connect-code">Pair Code</label>
+                        <label>Pair Code</label>
                         <input type="text" id="connect-code" placeholder="1234" maxlength="4" dir="ltr" inputmode="numeric">
                     </div>
                     <div id="connect-error" class="connect-error" style="display:none"></div>
@@ -381,7 +342,6 @@
             </div>
         </div>
 
-        <!-- Toast Container -->
         <div class="toast-container" id="toast-container"></div>
     </div>
 
