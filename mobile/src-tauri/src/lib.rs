@@ -227,19 +227,25 @@ async fn check_location_permission() -> Result<String, String> {
 #[tauri::command]
 async fn request_enable_bluetooth(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().request_enable_bluetooth().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .request_enable_bluetooth()
+        .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]
 async fn request_enable_wifi(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().open_wifi_settings().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .open_wifi_settings()
+        .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]
 async fn open_location_settings(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().open_location_settings().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .open_location_settings()
+        .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]

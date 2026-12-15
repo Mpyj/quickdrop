@@ -1,7 +1,551 @@
 /* ============================================
-   Receive Screen
+   Screens
    ============================================ */
 
+.screen {
+    display: none;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-bottom: 90px;
+}
+
+.screen.active {
+    display: flex;
+}
+
+/* Landing */
+.hero {
+    text-align: center;
+    padding: 24px 16px;
+}
+
+.hero-icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+}
+
+.hero h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 8px;
+}
+
+.hero p {
+    font-size: 14px;
+    color: #a0a0b0;
+    margin: 0;
+}
+
+/* Actions */
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 16px;
+}
+
+.action-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: right;
+    direction: rtl;
+    color: #fff;
+    width: 100%;
+}
+
+.action-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-2px);
+}
+
+.action-card-icon {
+    font-size: 28px;
+}
+
+.action-card-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.action-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+}
+
+.action-card-desc {
+    font-size: 12px;
+    color: #a0a0b0;
+}
+
+.action-card-arrow {
+    font-size: 18px;
+    color: #6366f1;
+}
+
+/* Wizard Header */
+.wizard-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    direction: rtl;
+}
+
+.wizard-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    flex: 1;
+    margin: 0;
+}
+
+.wizard-back-btn {
+    width: 36px;
+    height: 36px;
+    background: rgba(255, 255, 255, 0.06);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wizard-progress {
+    display: flex;
+    gap: 4px;
+}
+
+.wizard-step {
+    width: 20px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 2px;
+}
+
+.wizard-step.active {
+    background: #6366f1;
+    width: 28px;
+}
+
+.wizard-step.done {
+    background: #22c55e;
+}
+
+/* Wizard Content */
+.wizard-content {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    direction: rtl;
+}
+
+.wizard-hero {
+    text-align: center;
+    padding: 16px 0 24px;
+}
+
+.wizard-hero h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin: 8px 0;
+}
+
+.wizard-hero p {
+    font-size: 13px;
+    color: #a0a0b0;
+    margin: 0;
+}
+
+/* Permissions */
+.permission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.permission-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    direction: rtl;
+}
+
+.permission-item.granted {
+    border-color: rgba(34, 197, 94, 0.4);
+    background: rgba(34, 197, 94, 0.08);
+}
+
+.permission-icon {
+    font-size: 24px;
+}
+
+.permission-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.permission-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.permission-desc {
+    font-size: 12px;
+    color: #a0a0b0;
+    margin-top: 2px;
+}
+
+.permission-btn {
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.permission-btn.primary {
+    background: #6366f1;
+    border-color: #6366f1;
+}
+
+/* Drop Zone */
+.drop-zone {
+    text-align: center;
+    padding: 40px 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    margin-bottom: 16px;
+}
+
+.drop-zone-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.drop-zone h3 {
+    font-size: 16px;
+    color: #fff;
+    margin: 0 0 6px;
+}
+
+.drop-zone p {
+    font-size: 13px;
+    color: #a0a0b0;
+    margin: 0 0 16px;
+}
+
+/* Selected Files */
+.selected-files {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.selected-file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    direction: rtl;
+}
+
+.selected-file-icon {
+    font-size: 22px;
+}
+
+.selected-file-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.selected-file-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.selected-file-size {
+    font-size: 11px;
+    color: #a0a0b0;
+}
+
+.selected-file-remove {
+    width: 28px;
+    height: 28px;
+    background: rgba(239, 68, 68, 0.15);
+    border: none;
+    border-radius: 8px;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+/* Discovery Tabs */
+.discovery-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    direction: rtl;
+}
+
+.discovery-tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    color: #a0a0b0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.discovery-tab.active {
+    background: rgba(99, 102, 241, 0.2);
+    border-color: rgba(99, 102, 241, 0.5);
+    color: #fff;
+}
+
+.discovery-panel {
+    display: none;
+}
+
+.discovery-panel.active {
+    display: block;
+}
+
+.scan-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    color: #a0a0b0;
+    font-size: 13px;
+}
+
+.scan-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #6366f1;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.device-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    direction: rtl;
+}
+
+.device-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.device-item-icon {
+    font-size: 24px;
+}
+
+.device-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.device-item-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+}
+
+.device-item-type {
+    font-size: 12px;
+    color: #a0a0b0;
+    margin-top: 2px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 30px 16px;
+    color: #a0a0b0;
+}
+
+.empty-icon {
+    font-size: 40px;
+    margin-bottom: 8px;
+}
+
+/* QR Container */
+.qr-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+}
+
+.qr-frame {
+    width: 240px;
+    height: 240px;
+    background: #fff;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+}
+
+.qr-content {
+    width: 220px;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.qr-hint {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #a0a0b0;
+}
+
+.manual-connect {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.manual-connect h4 {
+    color: #a0a0b0;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+/* Transfer Screen */
+.transfer-hero {
+    text-align: center;
+    padding: 24px 0;
+}
+
+.transfer-icon-large {
+    font-size: 56px;
+    margin-bottom: 12px;
+}
+
+.transfer-hero h3 {
+    font-size: 18px;
+    color: #fff;
+    margin: 0 0 6px;
+}
+
+.transfer-hero p {
+    font-size: 13px;
+    color: #a0a0b0;
+}
+
+.progress-container {
+    margin: 20px 0;
+}
+
+.progress-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    transition: width 0.3s;
+}
+
+.progress-text {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #a0a0b0;
+    direction: ltr;
+}
+
+.transfer-stats {
+    display: flex;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.stat {
+    flex: 1;
+    text-align: center;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+}
+
+.stat-label {
+    display: block;
+    font-size: 11px;
+    color: #a0a0b0;
+    margin-bottom: 4px;
+}
+
+.stat-value {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+}
+
+/* Receive Screen */
 .receive-header {
     display: flex;
     align-items: center;
@@ -12,6 +556,7 @@
     margin-bottom: 16px;
     color: #a0a0b0;
     font-size: 13px;
+    direction: rtl;
 }
 
 .shared-files {
@@ -24,10 +569,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
+    padding: 12px 14px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 12px;
+    direction: rtl;
 }
 
 .shared-file-icon {
@@ -66,22 +612,48 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Wizard Footer */
+.wizard-footer {
+    padding: 12px 16px;
+    background: rgba(10, 10, 20, 0.95);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    direction: rtl;
+}
+
+.wizard-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
     transition: all 0.2s;
 }
 
-.shared-file-download-btn:hover {
-    background: rgba(99, 102, 241, 0.4);
+.wizard-btn.primary {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
 }
 
-.shared-file-download-btn:disabled {
-    opacity: 0.5;
+.wizard-btn.primary:disabled {
+    opacity: 0.4;
     cursor: not-allowed;
 }
 
-/* ============================================
-   Connect Modal
-   ============================================ */
+.wizard-btn.secondary {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
 
+.wizard-btn.danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+}
+
+/* Modal */
 .modal {
     position: fixed;
     inset: 0;
@@ -89,6 +661,7 @@
     align-items: center;
     justify-content: center;
     z-index: 1000;
+    direction: rtl;
 }
 
 .modal-backdrop {
@@ -156,7 +729,7 @@
     color: #fff;
     font-size: 15px;
     outline: none;
-    transition: border 0.2s;
+    box-sizing: border-box;
 }
 
 .input-group input:focus {
@@ -181,20 +754,18 @@
     flex: 1;
 }
 
-.manual-connect {
-    margin-top: 20px;
-    text-align: center;
+/* Toast */
+.toast-container {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
 }
-
-.manual-connect h4 {
-    color: #a0a0b0;
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-
-/* ============================================
-   Toast
-   ============================================ */
 
 .toast {
     padding: 12px 20px;
@@ -203,11 +774,13 @@
     color: #fff;
     font-size: 14px;
     animation: toast-in 0.3s ease;
+    max-width: 90%;
+    text-align: center;
 }
 
-.toast.info { background: rgba(99, 102, 241, 0.9); }
-.toast.success { background: rgba(34, 197, 94, 0.9); }
-.toast.error { background: rgba(239, 68, 68, 0.9); }
+.toast.info { background: rgba(99, 102, 241, 0.95); }
+.toast.success { background: rgba(34, 197, 94, 0.95); }
+.toast.error { background: rgba(239, 68, 68, 0.95); }
 
 @keyframes toast-in {
     from { opacity: 0; transform: translateY(-10px); }
