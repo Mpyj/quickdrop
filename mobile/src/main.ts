@@ -1,8 +1,8 @@
-// QuickDrop Mobile - Frontend Logic (Offline BLE + QR + Auto Connect)
+// QuickDrop Mobile - Frontend Logic (Real BLE Scan + QR + Permissions)
 
 import { invoke } from "@tauri-apps/api/core";
 import QRCode from "qrcode";
-// import { startScan, stopScan } from "@mnlphlp/plugin-blec"; // (در گام بعدی فعال می‌شود)
+import { startScan, checkPermissions } from "@mnlphlp/plugin-blec";
 
 // ============================================
 // Types
@@ -29,6 +29,7 @@ const scannedDevices: Device[] = [];
 let pendingFiles: File[] = [];
 
 const permissionsState = { location: false, wifi: false, bluetooth: false };
+let nextAfterPermissions: "select-files-screen" | "receive-screen" = "select-files-screen";
 
 // ============================================
 // Helpers
@@ -66,11 +67,30 @@ function setupWizardNavigation() {
         });
     });
 
-    $("landing-send-btn")?.addEventListener("click", () => { showScreen("permissions-screen"); });
-    $("landing-receive-btn")?.addEventListener("click", () => { showScreen("receive-screen"); startReceiveDiscovery(); });
-    $("landing-qr-btn")?.addEventListener("click", () => { showScreen("find-device-screen"); scanDevices(); });
+    $("landing-send-btn")?.addEventListener("click", () => {
+        nextAfterPermissions = "select-files-screen";
+        showScreen("permissions-screen");
+    });
 
-    $("perm-next-btn")?.addEventListener("click", () => showScreen("select-files-screen"));
+    $("landing-receive-btn")?.addEventListener("click", () => {
+        nextAfterPermissions = "receive-screen";
+        if (!permissionsState.location || !permissionsState.wifi || !permissionsState.bluetooth) {
+            showScreen("permissions-screen");
+        } else {
+            showScreen("receive-screen");
+            startReceiveDiscovery();
+        }
+    });
+
+    $("landing-qr-btn")?.addEventListener("click", () => {
+        showScreen("find-device-screen");
+        scanDevices();
+    });
+
+    $("perm-next-btn")?.addEventListener("click", () => {
+        showScreen(nextAfterPermissions);
+        if (nextAfterPermissions === "receive-screen") startReceiveDiscovery();
+    });
 
     $("files-next-btn")?.addEventListener("click", () => {
         if (selectedFiles.length === 0) { showToast("فایلی انتخاب نشده", "error"); return; }
@@ -153,70 +173,79 @@ function setupPermissionHandlers() {
 }
 
 // ============================================
-// Device Discovery (BLE/QR) — خودکار IP/Pair از دستگاه
+// BLE Scan (واقعی با tauri-plugin-blec)
 // ============================================
 
 async function scanDevices() {
-    const deviceList = $("device-list"); if (!deviceList) return;
-    deviceList.innerHTML = `<div class="empty-state"><div class="empty-icon">📡</div><p>در حال جستجو...</p></div>`;
+    const deviceList = $("device-list");
+    if (!deviceList) return;
+
+    deviceList.innerHTML = `
+        <div class="empty-state">
+            <div class="empty-icon">📡</div>
+            <p>در حال جستجو...</p>
+        </div>
+    `;
 
     try {
-        // این تابع فعلاً mock است ولی در گام بعدی با BLE واقعی جایگزین می‌شود
-        const devices = await invoke<Device[]>("start_device_scan");
-        scannedDevices.length = 0;
-        scannedDevices.push(...devices);
+        await checkPermissions(true);
 
-        if (devices.length === 0) {
-            deviceList.innerHTML = `<div class="empty-state"><div class="empty-icon">📡</div><p>هیچ دستگاهی پیدا نشد</p></div>`;
-            return;
-        }
+        await startScan((devices: any[]) => {
+            scannedDevices.length = 0;
+            scannedDevices.push(...devices.map((d: any) => ({
+                id: d.address,
+                name: d.name || "دستگاه ناشناس",
+                type: "mobile" as const,
+                rssi: d.rssi || -100,
+            })));
+            renderDeviceList(deviceList);
+        }, 5000, false);
 
-        deviceList.innerHTML = devices.map(d => `
-            <div class="device-item" data-device-id="${d.id}">
-                <div class="device-item-icon">${d.type === "desktop" ? "💻" : "📱"}</div>
-                <div class="device-item-body">
-                    <div class="device-item-name">${escapeHtml(d.name)}</div>
-                    <div class="device-item-type">${d.type === "desktop" ? "کامپیوتر" : "گوشی"} • ${d.rssi} dBm</div>
-                </div>
-            </div>`).join("");
-
-        deviceList.querySelectorAll(".device-item").forEach(item => {
-            item.addEventListener("click", async () => {
-                const id = (item as HTMLElement).dataset.deviceId!;
-                const dev = scannedDevices.find(x => x.id === id);
-                if (!dev) return;
-
-                // اگر IP و Pair از BLE/QR گرفته شد، خودکار وصل شو
-                if (dev.ip && dev.pair) {
-                    await connectAndProceed(dev.ip, dev.pair);
-                } else {
-                    showToast("اطلاعات IP/Pair از دستگاه دریافت نشد (گام بعدی BLE واقعی)", "info");
-                }
-            });
-        });
     } catch (e) {
-        console.error("scan error:", e);
+        console.error("BLE scan error:", e);
+        deviceList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">❌</div>
+                <p>خطا در اسکن: ${escapeHtml(String(e))}</p>
+            </div>
+        `;
     }
 }
 
-async function connectAndProceed(ip: string, pair: string) {
-    try {
-        const token = await invoke<string>("connect_to_pc", { pcIp: ip, pcPort: 8080, pairCode: pair });
-        appState.conn = { ip, port: 8080, token, pairCode: pair };
-        showToast("✅ وصل شد!", "success");
-
-        if (selectedFiles.length > 0) {
-            startUpload();
-        } else {
-            refreshReceiveView();
-        }
-    } catch (e) {
-        showToast(`❌ اتصال ناموفق: ${e}`, "error");
+function renderDeviceList(deviceList: HTMLElement) {
+    if (scannedDevices.length === 0) {
+        deviceList.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">📡</div>
+                <p>دستگاهی پیدا نشد</p>
+            </div>
+        `;
+        return;
     }
+
+    deviceList.innerHTML = scannedDevices.map(d => `
+        <div class="device-item" data-device-id="${d.id}">
+            <div class="device-item-icon">📱</div>
+            <div class="device-item-body">
+                <div class="device-item-name">${escapeHtml(d.name)}</div>
+                <div class="device-item-type">${d.rssi} dBm • ${d.id}</div>
+            </div>
+        </div>`).join("");
+
+    deviceList.querySelectorAll(".device-item").forEach(item => {
+        item.addEventListener("click", async () => {
+            const id = (item as HTMLElement).dataset.deviceId!;
+            const dev = scannedDevices.find(x => x.id === id);
+            if (!dev) return;
+
+            // فعلاً فقط اسم دستگاه رو نشون می‌دیم (IP/Pair از BLE نمیاد)
+            showToast(`دستگاه ${dev.name} پیدا شد (${dev.id})`, "info");
+        });
+    });
 }
 
 // ============================================
-// Receive Screen (بدون مودال دستی — فقط از BLE/QR)
+// Receive Screen
 // ============================================
 
 async function startReceiveDiscovery() {
