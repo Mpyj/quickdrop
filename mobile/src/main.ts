@@ -1,8 +1,8 @@
-// QuickDrop Mobile - Frontend Logic (Real BLE Scan + QR + Permissions)
+// QuickDrop Mobile - Frontend Logic (BLE Advertise + Scan + QR + Permissions)
 
 import { invoke } from "@tauri-apps/api/core";
 import QRCode from "qrcode";
-import { startScan, checkPermissions } from "@mnlphlp/plugin-blec";
+import { checkPermissions } from "@mnlphlp/plugin-blec";
 
 // ============================================
 // Types
@@ -173,7 +173,24 @@ function setupPermissionHandlers() {
 }
 
 // ============================================
-// BLE Scan (واقعی با tauri-plugin-blec)
+// BLE Advertise (خود دستگاه QuickDrop رو قابل کشف می‌کنه)
+// ============================================
+
+async function startAdvertising() {
+    try {
+        await invoke("start_ble_advertising", {
+            ip: appState.lanIp,
+            port: 8080,
+            pairCode: appState.pairCode,
+        });
+        console.log("✅ BLE advertising started");
+    } catch (e) {
+        console.error("start advertising failed:", e);
+    }
+}
+
+// ============================================
+// BLE Scan (QuickDrop devices only)
 // ============================================
 
 async function scanDevices() {
@@ -183,24 +200,19 @@ async function scanDevices() {
     deviceList.innerHTML = `
         <div class="empty-state">
             <div class="empty-icon">📡</div>
-            <p>در حال جستجو...</p>
+            <p>در حال جستجوی دستگاه‌های QuickDrop...</p>
         </div>
     `;
 
     try {
         await checkPermissions(true);
+        await invoke("start_ble_scanner");
 
-        await startScan((devices: any[]) => {
-            scannedDevices.length = 0;
-            scannedDevices.push(...devices.map((d: any) => ({
-                id: d.address,
-                name: d.name || "دستگاه ناشناس",
-                type: "mobile" as const,
-                rssi: d.rssi || -100,
-            })));
-            renderDeviceList(deviceList);
-        }, 5000, false);
+        setTimeout(async () => {
+            try { await invoke("stop_ble_scanner"); } catch (e) { console.error(e); }
+        }, 5000);
 
+        showToast("اسکن QuickDrop شروع شد", "info");
     } catch (e) {
         console.error("BLE scan error:", e);
         deviceList.innerHTML = `
@@ -212,38 +224,6 @@ async function scanDevices() {
     }
 }
 
-function renderDeviceList(deviceList: HTMLElement) {
-    if (scannedDevices.length === 0) {
-        deviceList.innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">📡</div>
-                <p>دستگاهی پیدا نشد</p>
-            </div>
-        `;
-        return;
-    }
-
-    deviceList.innerHTML = scannedDevices.map(d => `
-        <div class="device-item" data-device-id="${d.id}">
-            <div class="device-item-icon">📱</div>
-            <div class="device-item-body">
-                <div class="device-item-name">${escapeHtml(d.name)}</div>
-                <div class="device-item-type">${d.rssi} dBm • ${d.id}</div>
-            </div>
-        </div>`).join("");
-
-    deviceList.querySelectorAll(".device-item").forEach(item => {
-        item.addEventListener("click", async () => {
-            const id = (item as HTMLElement).dataset.deviceId!;
-            const dev = scannedDevices.find(x => x.id === id);
-            if (!dev) return;
-
-            // فعلاً فقط اسم دستگاه رو نشون می‌دیم (IP/Pair از BLE نمیاد)
-            showToast(`دستگاه ${dev.name} پیدا شد (${dev.id})`, "info");
-        });
-    });
-}
-
 // ============================================
 // Receive Screen
 // ============================================
@@ -252,7 +232,7 @@ async function startReceiveDiscovery() {
     if (!appState.conn) {
         await scanDevices();
         const listEl = $("shared-files-list");
-        if (listEl) listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>دستگاه‌های اطراف را انتخاب کن</p></div>`;
+        if (listEl) listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>دستگاه‌های QuickDrop را انتخاب کن</p></div>`;
     } else {
         refreshReceiveView();
     }
@@ -451,6 +431,8 @@ document.addEventListener("DOMContentLoaded", () => {
             appState.pairCode = info.pair_code;
             setText("local-ip", info.lan_ip);
             setText("pair-code", info.pair_code);
-        } catch (e) { console.error("load info:", e); }
+
+            await startAdvertising();
+        } catch (e) { console.error("load info / advertise:", e); }
     }, 100);
 });

@@ -31,4 +31,16 @@ impl<R: Runtime> QuickDropSave<R> {
     pub fn request_enable_bluetooth(&self) -> crate::Result<()> {
         self.0.run_mobile_plugin("requestEnableBluetooth", ()).map_err(Into::into)
     }
+    pub fn start_advertising(&self, payload: AdvertiseRequest) -> crate::Result<()> {
+        self.0.run_mobile_plugin("startAdvertising", payload).map_err(Into::into)
+    }
+    pub fn stop_advertising(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("stopAdvertising", ()).map_err(Into::into)
+    }
+    pub fn start_scanner(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("startScanner", ()).map_err(Into::into)
+    }
+    pub fn stop_scanner(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("stopScanner", ()).map_err(Into::into)
+    }
 }

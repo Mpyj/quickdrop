@@ -217,23 +217,17 @@ async fn download_file(
 }
 
 // ============================================
-// Platform (Permissions واقعی + mock برای BLE)
+// Platform — Permissions
 // ============================================
 
 #[tauri::command]
-async fn get_bluetooth_state() -> Result<String, String> {
-    Ok("off".to_string())
-}
+async fn get_bluetooth_state() -> Result<String, String> { Ok("off".to_string()) }
 
 #[tauri::command]
-async fn get_wifi_state() -> Result<String, String> {
-    Ok("off".to_string())
-}
+async fn get_wifi_state() -> Result<String, String> { Ok("off".to_string()) }
 
 #[tauri::command]
-async fn check_location_permission() -> Result<String, String> {
-    Ok("granted".to_string())
-}
+async fn check_location_permission() -> Result<String, String> { Ok("granted".to_string()) }
 
 #[tauri::command]
 async fn request_enable_bluetooth(app: tauri::AppHandle) -> Result<(), String> {
@@ -258,6 +252,55 @@ async fn open_location_settings(app: tauri::AppHandle) -> Result<(), String> {
         .open_location_settings()
         .map_err(|e| format!("{:?}", e))
 }
+
+// ============================================
+// Platform — BLE Advertise & Scan
+// ============================================
+
+#[tauri::command]
+async fn start_ble_advertising(
+    app: tauri::AppHandle,
+    ip: String,
+    port: u16,
+    pair_code: String,
+) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .start_advertising(tauri_plugin_quickdrop_save::AdvertiseRequest {
+            ip,
+            port,
+            pair_code,
+        })
+        .map_err(|e| format!("{:?}", e))
+}
+
+#[tauri::command]
+async fn stop_ble_advertising(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .stop_advertising()
+        .map_err(|e| format!("{:?}", e))
+}
+
+#[tauri::command]
+async fn start_ble_scanner(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .start_scanner()
+        .map_err(|e| format!("{:?}", e))
+}
+
+#[tauri::command]
+async fn stop_ble_scanner(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .stop_scanner()
+        .map_err(|e| format!("{:?}", e))
+}
+
+// ============================================
+// Legacy (mock) — به‌زودی جایگزین می‌شود
+// ============================================
 
 #[tauri::command]
 async fn start_device_scan() -> Result<Vec<serde_json::Value>, String> {
@@ -326,7 +369,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_blec::init())
-        .plugin(tauri_plugin_quickdrop_save::init()) // 👈 پلاگین ذخیره تو Downloads
+        .plugin(tauri_plugin_quickdrop_save::init())
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             get_app_info,
@@ -342,6 +385,10 @@ pub fn run() {
             request_enable_bluetooth,
             request_enable_wifi,
             open_location_settings,
+            start_ble_advertising,
+            stop_ble_advertising,
+            start_ble_scanner,
+            stop_ble_scanner,
             start_device_scan,
             connect_to_device,
         ])
