@@ -178,52 +178,28 @@ function setupPermissionHandlers() {
 
 async function startAdvertising() {
     try {
-        await invoke("start_ble_advertising", {
-            ip: appState.lanIp,
-            port: 8080,
-            pairCode: appState.pairCode,
-        });
+        await invoke("start_ble_advertising", { ip: appState.lanIp, port: 8080 });
         console.log("✅ BLE advertising started");
-    } catch (e) {
-        console.error("start advertising failed:", e);
-    }
+    } catch (e) { console.error("adv failed:", e); }
 }
-
-// ============================================
-// BLE Scan (QuickDrop devices only)
-// ============================================
 
 async function scanDevices() {
     const deviceList = $("device-list");
     if (!deviceList) return;
-
-    deviceList.innerHTML = `
-        <div class="empty-state">
-            <div class="empty-icon">📡</div>
-            <p>در حال جستجوی دستگاه‌های QuickDrop...</p>
-        </div>
-    `;
+    deviceList.innerHTML = `<div class="empty-state"><div class="empty-icon">📡</div><p>در حال جستجوی QuickDrop...</p></div>`;
 
     try {
         await checkPermissions(true);
         await invoke("start_ble_scanner");
-
+        showToast("اسکن QuickDrop شروع شد (log در logcat)", "info");
         setTimeout(async () => {
             try { await invoke("stop_ble_scanner"); } catch (e) { console.error(e); }
         }, 5000);
-
-        showToast("اسکن QuickDrop شروع شد", "info");
     } catch (e) {
-        console.error("BLE scan error:", e);
-        deviceList.innerHTML = `
-            <div class="empty-state">
-                <div class="empty-icon">❌</div>
-                <p>خطا در اسکن: ${escapeHtml(String(e))}</p>
-            </div>
-        `;
+        console.error("scan error:", e);
+        deviceList.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>خطا: ${escapeHtml(String(e))}</p></div>`;
     }
 }
-
 // ============================================
 // Receive Screen
 // ============================================

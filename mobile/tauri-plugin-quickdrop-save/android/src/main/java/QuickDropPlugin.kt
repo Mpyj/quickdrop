@@ -30,23 +30,15 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
 import java.nio.charset.StandardCharsets
-import java.util.UUID
 
 private const val TAG = "QuickDropPlugin"
 private val QD_SERVICE_UUID: ParcelUuid = ParcelUuid.fromString("0000fff0-0000-1000-8000-00805f9b34fb")
 
 @InvokeArg
-class SaveFileArgs {
-    lateinit var fileName: String
-    lateinit var base64Data: String
-}
+class SaveFileArgs { lateinit var fileName: String; lateinit var base64Data: String }
 
 @InvokeArg
-class AdvertiseArgs {
-    var ip: String = ""
-    var port: Int = 8080
-    var pairCode: String = ""
-}
+class AdvertiseArgs { var ip: String = ""; var port: Int = 8080 }
 
 @TauriPlugin
 class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
@@ -54,9 +46,6 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     private var advertiseCallback: AdvertiseCallback? = null
     private var scanCallback: ScanCallback? = null
 
-    // ============================================
-    // Save to Downloads/QuickDrop
-    // ============================================
     @Command
     fun saveToDownloads(invoke: Invoke) {
         val args = invoke.parseArgs(SaveFileArgs::class.java)
@@ -71,81 +60,52 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val uri = resolver.insert(collection, values) ?: throw Exception("MediaStore insert failed")
-            resolver.openOutputStream(uri)?.use { out -> out.write(bytes) } ?: throw Exception("Cannot open output")
-            values.clear()
-            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            val uri = resolver.insert(collection, values) ?: throw Exception("insert failed")
+            resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw Exception("open failed")
+            values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
             invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Save failed: ${e.message}")
-        }
+        } catch (e: Exception) { invoke.reject("Save failed: ${e.message}") }
     }
 
-    // ============================================
-    // Settings Intents
-    // ============================================
-    @Command
-    fun openLocationSettings(invoke: Invoke) {
-        val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        activity.startActivity(i)
-        invoke.resolve()
+    @Command fun openLocationSettings(invoke: Invoke) {
+        val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        activity.startActivity(i); invoke.resolve()
     }
 
-    @Command
-    fun openWifiSettings(invoke: Invoke) {
-        val i = Intent(Settings.ACTION_WIFI_SETTINGS)
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        activity.startActivity(i)
-        invoke.resolve()
+    @Command fun openWifiSettings(invoke: Invoke) {
+        val i = Intent(Settings.ACTION_WIFI_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        activity.startActivity(i); invoke.resolve()
     }
 
-    @Command
-    fun requestEnableBluetooth(invoke: Invoke) {
+    @Command fun requestEnableBluetooth(invoke: Invoke) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val hasConnect = ContextCompat.checkSelfPermission(
-                    activity,
-                    Manifest.permission.BLUETOOTH_CONNECT
-                ) == PackageManager.PERMISSION_GRANTED
-
+                val hasConnect = ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                 if (!hasConnect) {
-                    ActivityCompat.requestPermissions(
-                        activity,
-                        arrayOf(
-                            Manifest.permission.BLUETOOTH_CONNECT,
-                            Manifest.permission.BLUETOOTH_SCAN
-                        ),
-                        1001
-                    )
-                    invoke.resolve()
-                    return
+                    ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN), 1001)
+                    invoke.resolve(); return
                 }
             }
-            val i = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            activity.startActivity(i)
-            invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Bluetooth enable failed: ${e.message}")
-        }
+            val i = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(i); invoke.resolve()
+        } catch (e: Exception) { invoke.reject("BT enable failed: ${e.message}") }
     }
 
     // ============================================
-    // BLE Advertiser (QuickDrop service)
+    // BLE Advertiser — payload کوتاه: "IP:Port"
     // ============================================
     @Command
     fun startAdvertising(invoke: Invoke) {
         val args = invoke.parseArgs(AdvertiseArgs::class.java)
         try {
             val btManager = activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
-            val adapter = btManager.adapter ?: throw Exception("No Bluetooth adapter")
-            if (!adapter.isEnabled) throw Exception("Bluetooth not enabled")
-            val advertiser = adapter.bluetoothLeAdvertiser ?: throw Exception("Advertise not supported")
+            val adapter = btManager.adapter ?: throw Exception("No adapter")
+            if (!adapter.isEnabled) throw Exception("BT off")
+            val advertiser = adapter.bluetoothLeAdvertiser ?: throw Exception("No advertiser")
 
-            // Payload ساده: IP|Port|PairCode
-            val payload = "${args.ip}|${args.port}|${args.pairCode}".toByteArray(StandardCharsets.UTF_8)
+            // payload خیلی کوتاه: "192.168.1.5:8080" (حداکثر ~20 بایت)
+            val payload = "${args.ip}:${args.port}".toByteArray(StandardCharsets.UTF_8)
 
             val settings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
@@ -154,84 +114,60 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
                 .build()
 
             val data = AdvertiseData.Builder()
-                .setIncludeDeviceName(true)
+                .setIncludeDeviceName(false)
                 .addServiceUuid(QD_SERVICE_UUID)
                 .addServiceData(QD_SERVICE_UUID, payload)
                 .build()
 
             advertiseCallback = object : AdvertiseCallback() {
-                override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
-                    Log.i(TAG, "BLE advertising started")
-                }
-                override fun onStartFailure(errorCode: Int) {
-                    Log.e(TAG, "BLE advertising failed: $errorCode")
-                }
+                override fun onStartSuccess(s: AdvertiseSettings?) { Log.i(TAG, "Advertising started: ${args.ip}:${args.port}") }
+                override fun onStartFailure(code: Int) { Log.e(TAG, "Advertising failed: $code") }
             }
-
             advertiser.startAdvertising(settings, data, advertiseCallback)
             invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Start advertising failed: ${e.message}")
-        }
+        } catch (e: Exception) { invoke.reject("Start adv failed: ${e.message}") }
     }
 
-    @Command
-    fun stopAdvertising(invoke: Invoke) {
+    @Command fun stopAdvertising(invoke: Invoke) {
         try {
             val btManager = activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
             btManager.adapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback)
-            advertiseCallback = null
-            invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Stop advertising failed: ${e.message}")
-        }
+            advertiseCallback = null; invoke.resolve()
+        } catch (e: Exception) { invoke.reject("Stop adv failed: ${e.message}") }
     }
 
     // ============================================
-    // BLE Scanner (فیلتر QuickDrop service)
+    // BLE Scanner — فقط QuickDrop devices
     // ============================================
     @Command
     fun startScanner(invoke: Invoke) {
         try {
             val btManager = activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
-            val adapter = btManager.adapter ?: throw Exception("No Bluetooth adapter")
-            if (!adapter.isEnabled) throw Exception("Bluetooth not enabled")
-            val scanner = adapter.bluetoothLeScanner ?: throw Exception("Scanner not supported")
+            val adapter = btManager.adapter ?: throw Exception("No adapter")
+            if (!adapter.isEnabled) throw Exception("BT off")
+            val scanner = adapter.bluetoothLeScanner ?: throw Exception("No scanner")
 
-            val filters = listOf(
-                ScanFilter.Builder().setServiceUuid(QD_SERVICE_UUID).build()
-            )
-            val settings = ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
-                .build()
+            val filters = listOf(ScanFilter.Builder().setServiceUuid(QD_SERVICE_UUID).build())
+            val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
 
             scanCallback = object : ScanCallback() {
                 override fun onScanResult(callbackType: Int, result: ScanResult) {
-                    // Extract payload from service data
                     val record = result.scanRecord ?: return
                     val serviceData = record.getServiceData(QD_SERVICE_UUID) ?: return
                     val text = String(serviceData, StandardCharsets.UTF_8)
-                    // text = ip|port|pair
-                    Log.i(TAG, "Found QuickDrop device: $text")
-                    // فعلاً فقط log؛ در ادامه به فرانت‌اند ارسال می‌شود
+                    Log.i(TAG, "FOUND_QD: $text")
                 }
             }
             scanner.startScan(filters, settings, scanCallback)
             invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Start scanner failed: ${e.message}")
-        }
+        } catch (e: Exception) { invoke.reject("Start scan failed: ${e.message}") }
     }
 
-    @Command
-    fun stopScanner(invoke: Invoke) {
+    @Command fun stopScanner(invoke: Invoke) {
         try {
             val btManager = activity.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
             btManager.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
-            scanCallback = null
-            invoke.resolve()
-        } catch (e: Exception) {
-            invoke.reject("Stop scanner failed: ${e.message}")
-        }
+            scanCallback = null; invoke.resolve()
+        } catch (e: Exception) { invoke.reject("Stop scan failed: ${e.message}") }
     }
 }
