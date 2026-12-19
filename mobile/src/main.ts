@@ -176,13 +176,15 @@ function setupPermissionHandlers() {
 // BLE Advertise (خود دستگاه QuickDrop رو قابل کشف می‌کنه)
 // ============================================
 
+// شروع آگهی BLE با اسم دستگاه
 async function startAdvertising() {
     try {
-        await invoke("start_ble_advertising", { ip: appState.lanIp, port: 8080 });
+        await invoke("start_ble_advertising", { deviceName: "QuickDrop" });
         console.log("✅ BLE advertising started");
     } catch (e) { console.error("adv failed:", e); }
 }
 
+// اسکن BLE
 async function scanDevices() {
     const deviceList = $("device-list");
     if (!deviceList) return;
@@ -191,13 +193,23 @@ async function scanDevices() {
     try {
         await checkPermissions(true);
         await invoke("start_ble_scanner");
-        showToast("اسکن QuickDrop شروع شد (log در logcat)", "info");
+        showToast("اسکن QuickDrop شروع شد", "info");
         setTimeout(async () => {
             try { await invoke("stop_ble_scanner"); } catch (e) { console.error(e); }
         }, 5000);
     } catch (e) {
         console.error("scan error:", e);
         deviceList.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><p>خطا: ${escapeHtml(String(e))}</p></div>`;
+    }
+}
+
+// شروع Hotspot (وقتی کاربر می‌خواد گیرنده باشه)
+async function startHotspot() {
+    try {
+        await invoke("start_hotspot");
+        showToast("✅ Hotspot روشن شد", "success");
+    } catch (e) {
+        showToast(`❌ خطا در Hotspot: ${e}`, "error");
     }
 }
 // ============================================

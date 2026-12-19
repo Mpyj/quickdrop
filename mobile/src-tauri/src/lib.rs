@@ -258,30 +258,57 @@ async fn open_location_settings(app: tauri::AppHandle) -> Result<(), String> {
 // ============================================
 
 #[tauri::command]
-async fn start_ble_advertising(app: tauri::AppHandle, ip: String, port: u16) -> Result<(), String> {
+async fn start_ble_advertising(app: tauri::AppHandle, device_name: String) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
     app.quickdrop_save()
-        .start_advertising(tauri_plugin_quickdrop_save::AdvertiseRequest { ip, port })
+        .start_advertising(tauri_plugin_quickdrop_save::AdvertiseRequest { device_name })
         .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]
 async fn stop_ble_advertising(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().stop_advertising().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .stop_advertising()
+        .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]
 async fn start_ble_scanner(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().start_scanner().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .start_scanner()
+        .map_err(|e| format!("{:?}", e))
 }
 
 #[tauri::command]
 async fn stop_ble_scanner(app: tauri::AppHandle) -> Result<(), String> {
     use tauri_plugin_quickdrop_save::QuickDropSaveExt;
-    app.quickdrop_save().stop_scanner().map_err(|e| format!("{:?}", e))
+    app.quickdrop_save()
+        .stop_scanner()
+        .map_err(|e| format!("{:?}", e))
 }
+
+// ============================================
+// Platform — Hotspot
+// ============================================
+
+#[tauri::command]
+async fn start_hotspot(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .start_hotspot()
+        .map_err(|e| format!("{:?}", e))
+}
+
+#[tauri::command]
+async fn stop_hotspot(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_quickdrop_save::QuickDropSaveExt;
+    app.quickdrop_save()
+        .stop_hotspot()
+        .map_err(|e| format!("{:?}", e))
+}
+
 // ============================================
 // Legacy (mock) — به‌زودی جایگزین می‌شود
 // ============================================
@@ -373,6 +400,8 @@ pub fn run() {
             stop_ble_advertising,
             start_ble_scanner,
             stop_ble_scanner,
+            start_hotspot,
+            stop_hotspot,
             start_device_scan,
             connect_to_device,
         ])

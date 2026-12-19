@@ -15,6 +15,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Environment
 import android.os.ParcelUuid
@@ -38,14 +39,18 @@ private val QD_SERVICE_UUID: ParcelUuid = ParcelUuid.fromString("0000fff0-0000-1
 class SaveFileArgs { lateinit var fileName: String; lateinit var base64Data: String }
 
 @InvokeArg
-class AdvertiseArgs { var ip: String = ""; var port: Int = 8080 }
+class AdvertiseArgs { var deviceName: String = "" }
 
 @TauriPlugin
 class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
 
     private var advertiseCallback: AdvertiseCallback? = null
     private var scanCallback: ScanCallback? = null
+    private var hotspotReservation: WifiManager.LocalOnlyHotspotReservation? = null
 
+    // ============================================
+    // Save to Downloads/QuickDrop
+    // ============================================
     @Command
     fun saveToDownloads(invoke: Invoke) {
         val args = invoke.parseArgs(SaveFileArgs::class.java)
@@ -68,6 +73,9 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
         } catch (e: Exception) { invoke.reject("Save failed: ${e.message}") }
     }
 
+    // ============================================
+    // Settings Intents
+    // ============================================
     @Command fun openLocationSettings(invoke: Invoke) {
         val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity.startActivity(i); invoke.resolve()
@@ -93,7 +101,7 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     // ============================================
-    // BLE Advertiser — payload کوتاه: "IP:Port"
+    // BLE Advertiser — فقط اسم دستگاه (برای Discovery سریع)
     // ============================================
     @Command
     fun startAdvertising(invoke: Invoke) {
@@ -104,9 +112,6 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
             if (!adapter.isEnabled) throw Exception("BT off")
             val advertiser = adapter.bluetoothLeAdvertiser ?: throw Exception("No advertiser")
 
-            // payload خیلی کوتاه: "192.168.1.5:8080" (حداکثر ~20 بایت)
-            val payload = "${args.ip}:${args.port}".toByteArray(StandardCharsets.UTF_8)
-
             val settings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
@@ -114,14 +119,13 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
                 .build()
 
             val data = AdvertiseData.Builder()
-                .setIncludeDeviceName(false)
+                .setIncludeDeviceName(true)
                 .addServiceUuid(QD_SERVICE_UUID)
-                .addServiceData(QD_SERVICE_UUID, payload)
                 .build()
 
             advertiseCallback = object : AdvertiseCallback() {
-                override fun onStartSuccess(s: AdvertiseSettings?) { Log.i(TAG, "Advertising started: ${args.ip}:${args.port}") }
-                override fun onStartFailure(code: Int) { Log.e(TAG, "Advertising failed: $code") }
+                override fun onStartSuccess(s: AdvertiseSettings?) { Log.i(TAG, "✅ Advertising started: ${args.deviceName}") }
+                override fun onStartFailure(code: Int) { Log.e(TAG, "❌ Advertising failed: $code") }
             }
             advertiser.startAdvertising(settings, data, advertiseCallback)
             invoke.resolve()
@@ -137,7 +141,7 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     // ============================================
-    // BLE Scanner — فقط QuickDrop devices
+    // BLE Scanner — پیدا کردن دستگاه‌های QuickDrop
     // ============================================
     @Command
     fun startScanner(invoke: Invoke) {
@@ -153,9 +157,8 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
             scanCallback = object : ScanCallback() {
                 override fun onScanResult(callbackType: Int, result: ScanResult) {
                     val record = result.scanRecord ?: return
-                    val serviceData = record.getServiceData(QD_SERVICE_UUID) ?: return
-                    val text = String(serviceData, StandardCharsets.UTF_8)
-                    Log.i(TAG, "FOUND_QD: $text")
+                    val name = record.deviceName ?: "دستگاه ناشناس"
+                    Log.i(TAG, "FOUND_QD: $name | ${result.device.address}")
                 }
             }
             scanner.startScan(filters, settings, scanCallback)
@@ -169,5 +172,57 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
             btManager.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
             scanCallback = null; invoke.resolve()
         } catch (e: Exception) { invoke.reject("Stop scan failed: ${e.message}") }
+    }
+
+    // ============================================
+    // LocalOnlyHotspot — قلب انتقال فایل
+    // ============================================
+    @Command
+    fun startHotspot(invoke: Invoke) {
+        try {
+            // چک مجوزها
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val hasNearby = ContextCompat.checkSelfPermission(activity, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
+                if (!hasNearby) {
+                    ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES), 1002)
+                    invoke.reject("NEARBY_WIFI_DEVICES permission needed")
+                    return
+                }
+            } else {
+                val hasLoc = ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (!hasLoc) {
+                    ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1003)
+                    invoke.reject("ACCESS_FINE_LOCATION permission needed")
+                    return
+                }
+            }
+
+            val wifiManager = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            wifiManager.startLocalOnlyHotspot(object : WifiManager.LocalOnlyHotspotCallback() {
+                override fun onStarted(reservation: WifiManager.LocalOnlyHotspotReservation) {
+                    hotspotReservation = reservation
+                    val ssid = reservation.softApConfiguration.ssid
+                    val pass = reservation.softApConfiguration.passphrase
+                    Log.i(TAG, "✅ Hotspot started: SSID=$ssid PASS=$pass")
+                    invoke.resolve()
+                }
+                override fun onFailed(reason: Int) {
+                    Log.e(TAG, "❌ Hotspot failed: $reason")
+                    invoke.reject("Hotspot failed: $reason")
+                }
+                override fun onStopped() {
+                    Log.i(TAG, "Hotspot stopped")
+                }
+            }, null)
+        } catch (e: Exception) { invoke.reject("Start hotspot failed: ${e.message}") }
+    }
+
+    @Command
+    fun stopHotspot(invoke: Invoke) {
+        try {
+            hotspotReservation?.close()
+            hotspotReservation = null
+            invoke.resolve()
+        } catch (e: Exception) { invoke.reject("Stop hotspot failed: ${e.message}") }
     }
 }

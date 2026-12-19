@@ -40,4 +40,10 @@ impl<R: Runtime> QuickDropSave<R> {
     pub fn stop_scanner(&self) -> crate::Result<()> {
         self.0.run_mobile_plugin("stopScanner", ()).map_err(Into::into)
     }
+    pub fn start_hotspot(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("startHotspot", ()).map_err(Into::into)
+    }
+    pub fn stop_hotspot(&self) -> crate::Result<()> {
+        self.0.run_mobile_plugin("stopHotspot", ()).map_err(Into::into)
+    }
 }
