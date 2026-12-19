@@ -1,4 +1,4 @@
-// QuickDrop Mobile - Frontend Logic (BLE Advertise + Scan + QR + Permissions)
+// QuickDrop Mobile - Frontend Logic (Full)
 
 import { invoke } from "@tauri-apps/api/core";
 import QRCode from "qrcode";
@@ -123,7 +123,7 @@ function setupWizardNavigation() {
 }
 
 // ============================================
-// QR Code
+// QR Code — نمایش QR
 // ============================================
 
 async function renderQr() {
@@ -135,6 +135,19 @@ async function renderQr() {
     } catch (e) {
         console.error("QR error:", e);
         el.innerHTML = `<div style="color:#000;font-size:12px;text-align:center;">IP: ${appState.lanIp}<br>Pair: ${appState.pairCode}</div>`;
+    }
+}
+
+// QR در صفحه‌ی Receive
+async function showReceiveQr() {
+    const el = $("receive-qr-content");
+    if (!el) return;
+    const payload = JSON.stringify({ ip: appState.lanIp, pair: appState.pairCode, port: 8080 });
+    try {
+        const svg = await QRCode.toString(payload, { type: "svg", width: 180, margin: 1 });
+        el.innerHTML = svg;
+    } catch (e) {
+        el.innerHTML = `<div style="color:#000;font-size:12px;">IP: ${appState.lanIp}<br>Pair: ${appState.pairCode}</div>`;
     }
 }
 
@@ -173,18 +186,22 @@ function setupPermissionHandlers() {
 }
 
 // ============================================
-// BLE Advertise (خود دستگاه QuickDrop رو قابل کشف می‌کنه)
+// BLE Advertise
 // ============================================
 
-// شروع آگهی BLE با اسم دستگاه
 async function startAdvertising() {
     try {
         await invoke("start_ble_advertising", { deviceName: "QuickDrop" });
         console.log("✅ BLE advertising started");
-    } catch (e) { console.error("adv failed:", e); }
+    } catch (e) {
+        console.error("start advertising failed:", e);
+    }
 }
 
-// اسکن BLE
+// ============================================
+// BLE Scan
+// ============================================
+
 async function scanDevices() {
     const deviceList = $("device-list");
     if (!deviceList) return;
@@ -203,24 +220,16 @@ async function scanDevices() {
     }
 }
 
-// شروع Hotspot (وقتی کاربر می‌خواد گیرنده باشه)
-async function startHotspot() {
-    try {
-        await invoke("start_hotspot");
-        showToast("✅ Hotspot روشن شد", "success");
-    } catch (e) {
-        showToast(`❌ خطا در Hotspot: ${e}`, "error");
-    }
-}
 // ============================================
 // Receive Screen
 // ============================================
 
 async function startReceiveDiscovery() {
+    await showReceiveQr(); // QR رو نشون بده
     if (!appState.conn) {
         await scanDevices();
         const listEl = $("shared-files-list");
-        if (listEl) listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>دستگاه‌های QuickDrop را انتخاب کن</p></div>`;
+        if (listEl) listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>دستگاه‌های QuickDrop را انتخاب کن یا QR رو اسکن کن</p></div>`;
     } else {
         refreshReceiveView();
     }

@@ -30,16 +30,17 @@ import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.Plugin
-import java.nio.charset.StandardCharsets
 
 private const val TAG = "QuickDropPlugin"
+
+// UUID 16-bit (فرمت درست برای ServiceData)
 private val QD_SERVICE_UUID: ParcelUuid = ParcelUuid.fromString("0000fff0-0000-1000-8000-00805f9b34fb")
 
 @InvokeArg
 class SaveFileArgs { lateinit var fileName: String; lateinit var base64Data: String }
 
 @InvokeArg
-class AdvertiseArgs { var deviceName: String = "" }
+class AdvertiseArgs { var deviceName: String = "QuickDrop" }
 
 @TauriPlugin
 class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
@@ -48,9 +49,6 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     private var scanCallback: ScanCallback? = null
     private var hotspotReservation: WifiManager.LocalOnlyHotspotReservation? = null
 
-    // ============================================
-    // Save to Downloads/QuickDrop
-    // ============================================
     @Command
     fun saveToDownloads(invoke: Invoke) {
         val args = invoke.parseArgs(SaveFileArgs::class.java)
@@ -73,9 +71,6 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
         } catch (e: Exception) { invoke.reject("Save failed: ${e.message}") }
     }
 
-    // ============================================
-    // Settings Intents
-    // ============================================
     @Command fun openLocationSettings(invoke: Invoke) {
         val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity.startActivity(i); invoke.resolve()
@@ -91,7 +86,11 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val hasConnect = ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                 if (!hasConnect) {
-                    ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN), 1001)
+                    ActivityCompat.requestPermissions(activity, arrayOf(
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_SCAN,
+                        Manifest.permission.BLUETOOTH_ADVERTISE
+                    ), 1001)
                     invoke.resolve(); return
                 }
             }
@@ -101,7 +100,7 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     // ============================================
-    // BLE Advertiser — فقط اسم دستگاه (برای Discovery سریع)
+    // BLE Advertiser — connectable=true + Service UUID
     // ============================================
     @Command
     fun startAdvertising(invoke: Invoke) {
@@ -115,7 +114,7 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
             val settings = AdvertiseSettings.Builder()
                 .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
-                .setConnectable(false)
+                .setConnectable(true)  // 👈 مهم
                 .build()
 
             val data = AdvertiseData.Builder()
@@ -124,8 +123,12 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
                 .build()
 
             advertiseCallback = object : AdvertiseCallback() {
-                override fun onStartSuccess(s: AdvertiseSettings?) { Log.i(TAG, "✅ Advertising started: ${args.deviceName}") }
-                override fun onStartFailure(code: Int) { Log.e(TAG, "❌ Advertising failed: $code") }
+                override fun onStartSuccess(s: AdvertiseSettings?) { 
+                    Log.i(TAG, "✅ Advertising started: ${args.deviceName}") 
+                }
+                override fun onStartFailure(code: Int) { 
+                    Log.e(TAG, "❌ Advertising failed: $code") 
+                }
             }
             advertiser.startAdvertising(settings, data, advertiseCallback)
             invoke.resolve()
@@ -141,7 +144,7 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     // ============================================
-    // BLE Scanner — پیدا کردن دستگاه‌های QuickDrop
+    // BLE Scanner — فقط QuickDrop devices
     // ============================================
     @Command
     fun startScanner(invoke: Invoke) {
@@ -180,7 +183,6 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun startHotspot(invoke: Invoke) {
         try {
-            // چک مجوزها
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val hasNearby = ContextCompat.checkSelfPermission(activity, Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED
                 if (!hasNearby) {
@@ -210,15 +212,12 @@ class QuickDropPlugin(private val activity: Activity) : Plugin(activity) {
                     Log.e(TAG, "❌ Hotspot failed: $reason")
                     invoke.reject("Hotspot failed: $reason")
                 }
-                override fun onStopped() {
-                    Log.i(TAG, "Hotspot stopped")
-                }
+                override fun onStopped() { Log.i(TAG, "Hotspot stopped") }
             }, null)
         } catch (e: Exception) { invoke.reject("Start hotspot failed: ${e.message}") }
     }
 
-    @Command
-    fun stopHotspot(invoke: Invoke) {
+    @Command fun stopHotspot(invoke: Invoke) {
         try {
             hotspotReservation?.close()
             hotspotReservation = null
